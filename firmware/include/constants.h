@@ -26,6 +26,10 @@ static const int DEFAULT_BLINK_DELAY_MS = 250;
 // Device storage
 static const int STORAGE_CLEAR_BEFORE_BEGIN = false;
 
+// Binary storage constants
+static const char* LAST_SUCCESS_FILENAME = "/last_successful_upload.dat";
+static const size_t BATCH_PAYLOAD_CAP_BYTES = 16384;  // 16 KB
+
 // Network
 static const long SEND_INTERVAL = 60000;  // 1 min
 

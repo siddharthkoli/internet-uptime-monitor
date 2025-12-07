@@ -6,6 +6,7 @@
 #include "utils.h"
 #include "time_utils.h"
 #include "storage.h"
+#include "storage_binary.h"
 #include "networking.h"
 #include "logger.h"
 #include "constants.h"
@@ -60,15 +61,57 @@ void loop() {
   auto sendOp = [&]() {
     return httpPost(jsonStr, EDGE_FUNCTION_URL, EDGE_FUNCTION_JWT);
   };
+  
   if (retryWithBackoff(sendOp)) {
     logln(" Sent successfully.", LOG_LEVEL_INFO, SERVICE);
     blinkLED(LED_BLINK_SUCCESS, DEFAULT_BLINK_DELAY_MS);
-    // Now retry old logs if any
-    String oldLogs = readFailedLogs();
-    if (oldLogs != "[]" && httpPost(oldLogs, EDGE_FUNCTION_URL, EDGE_FUNCTION_JWT)) {
-        logln("Sent previous failed logs.", LOG_LEVEL_INFO, SERVICE);
-        clearFailedLogs();
+    
+    // Update last_successful_upload with current minute
+    time_t now = time(nullptr);
+    struct tm *timeinfo = localtime(&now);
+    DateMinute dm = {
+      (uint8_t)timeinfo->tm_mday,
+      (uint8_t)(timeinfo->tm_mon + 1),
+      (uint8_t)(timeinfo->tm_year + 1900 - 2025),
+      (uint16_t)minuteCounter
+    };
+    writeLastSuccessfulUpload(dm);
+    
+    // Now try to upload and clear historical failed logs (batched)
+    // Compute batch size: assume ~85 bytes per entry on average
+    const size_t AVG_ENTRY_SIZE = 85;
+    size_t batchSize = BATCH_PAYLOAD_CAP_BYTES / AVG_ENTRY_SIZE;
+    FailedMinutesBatchGenerator batchGen(batchSize);
+    
+    while (batchGen.hasNext()) {
+      String batch = batchGen.nextBatch();
+      logf("Uploading batch of %zu bytes...\n", LOG_LEVEL_INFO, SERVICE, batch.length());
+      
+      // Try to send the batch with retries
+      auto batchOp = [&]() {
+        return httpPost(batch, EDGE_FUNCTION_URL, EDGE_FUNCTION_JWT);
+      };
+      
+      if (retryWithBackoff(batchOp, 1, 1000)) {
+        logln("Batch uploaded successfully.", LOG_LEVEL_INFO, SERVICE);
+        batchGen.markBatchSuccess();
+        
+        // Update last_successful_upload to reflect the newest uploaded minute
+        DateMinute latestUploaded = batchGen.getLatestUploadedMinute();
+        if (latestUploaded.minute > 0 || latestUploaded.day > 0) {
+          writeLastSuccessfulUpload(latestUploaded);
+        }
+      } else {
+        logln("Batch upload failed, stopping batch processing.", LOG_LEVEL_ERROR, SERVICE);
+        break;
+      }
+      
+      // Small delay to avoid hammering network
+      delay(100);
     }
+    
+    logln("Batch upload pass complete.", LOG_LEVEL_INFO, SERVICE);
+    
   } else {
     blinkLED(LED_BLINK_FAILURE, DEFAULT_BLINK_DELAY_MS);
     logln("Send failed — saving locally.", LOG_LEVEL_ERROR, SERVICE);
