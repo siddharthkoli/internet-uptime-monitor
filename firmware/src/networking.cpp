@@ -4,6 +4,8 @@
 
 #include "networking.h"
 #include "logger.h"
+#include <ArduinoJson.h>
+#include <Preferences.h>
 
 const String SERVICE  = "networking";
 
@@ -21,14 +23,28 @@ void createHTTPClient(HTTPClient &http, const String &url, const String &jwt, St
   http.addHeader(HEADER_AUTHORIZATION, jwt);
 }
 
-bool httpPost(const String &jsonStr, const String url, const String jwt) {
-  if (WiFi.status() != WL_CONNECTED) return false;
+uint16_t httpPost(const String &jsonStr, const String &url, const String &jwt, String &responseBody) {
+  if (WiFi.status() != WL_CONNECTED) return 0;
   HTTPClient http;
   createHTTPClient(http, url, jwt);
   int code = http.POST(jsonStr);
-  bool success = (code > 0 && code < 300);
+  if (code > 0) {
+    responseBody = http.getString();
+  }
   http.end();
-  return success;
+  return code;
+}
+
+uint16_t httpGet(const String &url, const String &jwt, String &responseBody) {
+  if (WiFi.status() != WL_CONNECTED) return 0;
+  HTTPClient http;
+  createHTTPClient(http, url, jwt);
+  int code = http.GET();
+  if (code > 0) {
+    responseBody = http.getString();
+  }
+  http.end();
+  return code;
 }
 
 bool retryWithBackoff(const std::function<bool()> &operation, int maxRetries, unsigned long retryDelayMs) {

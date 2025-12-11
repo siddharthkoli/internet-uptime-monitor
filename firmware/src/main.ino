@@ -1,14 +1,15 @@
-#include <WiFi.h>
 #include <ArduinoJson.h>
 #include <Preferences.h>
+#include <WiFi.h>
 #include "time.h"
 
-#include "utils.h"
-#include "time_utils.h"
-#include "storage.h"
-#include "networking.h"
-#include "logger.h"
 #include "constants.h"
+#include "edge_functions.h"
+#include "logger.h"
+#include "networking.h"
+#include "storage.h"
+#include "time_utils.h"
+#include "utils.h"
 
 
 // ==== Globals ====
@@ -37,6 +38,11 @@ void setup() {
   networkingInit();
   storageInit(STORAGE_CLEAR_BEFORE_BEGIN);
 
+  if (retryWithBackoff(fetchDeviceConfig, 1, 1000)) {
+    logln("Fetched remote device config.", LOG_LEVEL_INFO, SERVICE);
+  } else {
+    logln("Remote config fetch failed; using defaults.", LOG_LEVEL_WARNING, SERVICE);
+  }
 
   // Align to the next real minute before starting loop
   waitUntilNextFullMinute();
@@ -58,14 +64,14 @@ void loop() {
 
   // Try sending to Supabase with retries
   auto sendOp = [&]() {
-    return httpPost(jsonStr, EDGE_FUNCTION_URL, EDGE_FUNCTION_JWT);
+    return uploadLogs(jsonStr);
   };
   if (retryWithBackoff(sendOp)) {
     logln(" Sent successfully.", LOG_LEVEL_INFO, SERVICE);
     blinkLED(LED_BLINK_SUCCESS, DEFAULT_BLINK_DELAY_MS);
     // Now retry old logs if any
     String oldLogs = readFailedLogs();
-    if (oldLogs != "[]" && httpPost(oldLogs, EDGE_FUNCTION_URL, EDGE_FUNCTION_JWT)) {
+    if (oldLogs != "[]" && uploadLogs(oldLogs)) {
         logln("Sent previous failed logs.", LOG_LEVEL_INFO, SERVICE);
         clearFailedLogs();
     }
