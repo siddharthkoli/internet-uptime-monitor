@@ -27,7 +27,7 @@ bool fetchDeviceConfig() {
 
   String payload = responseBody;
 
-  StaticJsonDocument<1024> doc;
+  JsonDocument<1024> doc;
   DeserializationError err = deserializeJson(doc, payload);
   if (err) {
     logf("Failed to parse config JSON: %s", LOG_LEVEL_ERROR, SERVICE, err.c_str());
@@ -38,31 +38,38 @@ bool fetchDeviceConfig() {
   p.begin("netmon", false);
   bool anyWritten = false;
 
+    
+
   if (doc.containsKey("SEND_INTERVAL")) {
-    unsigned long v = doc["SEND_INTERVAL"].as<unsigned long>();
+    unsigned long v = doc["SEND_INTERVAL"]["config_value"].as<unsigned long>();
     unsigned long old = p.getUInt("SEND_INTERVAL", 0);
     if (v != old) { 
-        p.putUInt("SEND_INTERVAL", v); anyWritten = true; 
+        p.putUInt("SEND_INTERVAL", v);
+        anyWritten = true; 
     }
   }
 
   if (doc.containsKey("ENABLE_GRAFANA_LOG_UPLOAD")) {
-    bool v = doc["ENABLE_GRAFANA_LOG_UPLOAD"].as<bool>();
+    bool v = doc["ENABLE_GRAFANA_LOG_UPLOAD"]["config_value"].as<bool>();
     bool old = p.getBool("ENABLE_GRAFANA_LOG_UPLOAD", !v);
     if (v != old) { 
-        p.putBool("ENABLE_GRAFANA_LOG_UPLOAD", v); anyWritten = true; 
+        p.putBool("ENABLE_GRAFANA_LOG_UPLOAD", v);
+        anyWritten = true; 
     }
   }
 
   if (doc.containsKey("STORAGE_CLEAR_BEFORE_BEGIN")) {
-    bool v = doc["STORAGE_CLEAR_BEFORE_BEGIN"].as<bool>();
+    bool v = doc["STORAGE_CLEAR_BEFORE_BEGIN"]["config_value"].as<bool>();
     bool old = p.getBool("STORAGE_CLEAR_BEFORE_BEGIN", !v);
     if (v != old) { 
-        p.putBool("STORAGE_CLEAR_BEFORE_BEGIN", v); anyWritten = true; 
+        p.putBool("STORAGE_CLEAR_BEFORE_BEGIN", v);
+        anyWritten = true; 
     }
   }
 
-  if (anyWritten) logln("Device config updated and persisted.", LOG_LEVEL_INFO, SERVICE);
+  if (anyWritten) {
+    logln("Device config updated and persisted.", LOG_LEVEL_INFO, SERVICE);
+  }
   p.end();
   return true;
 }
