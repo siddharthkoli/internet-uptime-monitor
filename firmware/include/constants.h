@@ -34,24 +34,10 @@ static const int BGN_STRG_CLR = false;
 // Upload to grafana
 static const bool GRF_LOG_UPL = false;
 
+// Upload to supabase. USED FOR TESTING BUILDS ONLY
+static const bool SUP_LOG_UPL = false;
+
 // Network
-static const long SND_INTRVL = 60000;  // 1 min
-
-// Extern reference to the global Preferences instance defined in `src/main.ino`
-extern Preferences prefs;
-
-// prefer values stored in Preferences
-// otherwise fall back to compile-time constants above.
-inline unsigned long getSendInterval() {
-	return prefs.getUInt("SND_INTRVL", (unsigned long)SND_INTRVL);
-}
-
-inline bool getEnableGrafanaLogUpload() {
-    return prefs.getBool("GRF_LOG_UPL", GRF_LOG_UPL);
-}
-
-inline bool getStorageClearBeforeBegin() {
-    return prefs.getBool("BGN_STRG_CLR", BGN_STRG_CLR);
-}
+static const long SND_INTRVL = 60000;  // 1 min. Not used yet.
 
 #endif
