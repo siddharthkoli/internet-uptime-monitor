@@ -66,7 +66,7 @@ void loop() {
   auto sendOp = [&]() {
     return uploadLogs(jsonStr);
   };
-  if (retryWithBackoff(sendOp)) {
+  if (retryWithBackoff(sendOp, 0, 0)) {
     logln(" Sent successfully.", LOG_LEVEL_INFO, SERVICE);
     blinkLED(LED_BLINK_SUCCESS, DEFAULT_BLINK_DELAY_MS);
     // Now retry old logs if any
