@@ -2,9 +2,10 @@
 #include <ArduinoJson.h>
 #include <queue>
 
+#include "constants.h"
+#include "device_config.h"
 #include "logger.h"
 #include "networking.h"
-#include "constants.h"
 #include "time_utils.h"
 
 std::queue<LogEntry> buffer;
@@ -13,6 +14,8 @@ TaskHandle_t consumerHandle = NULL;
 SemaphoreHandle_t mtx = NULL;
 
 const int UPLOAD_TASK_STACK_SIZE = 10000;
+
+extern DeviceConfig deviceConfig;
 
 void loggerInit() {
     if (mtx == NULL) {
@@ -32,6 +35,10 @@ void loggerInit() {
 
 void log(const String message, LogLevel level, const String serviceName) {
     Serial.print(message);
+
+    if (!deviceConfig.enableGrafanaLogUpload) {
+        return;
+    }
 
     if (mtx == NULL) {
         mtx = xSemaphoreCreateMutex();
