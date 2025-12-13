@@ -6,4 +6,4 @@
 bool uploadLogs(const String &jsonStr);
 bool fetchDeviceConfig();
 
-#endif EDGE_FUNCTIONS_H
+#endif

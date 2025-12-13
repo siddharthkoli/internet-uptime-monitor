@@ -10,6 +10,8 @@
 
 const String SERVICE = "edge_functions";
 
+extern Preferences prefs;
+
 bool uploadLogs(const String &jsonStr) {
   String responseBody;
   int code = httpPost(jsonStr, UPLOAD_FUNCTION_URL, UPLOAD_FUNCTION_JWT, responseBody);
@@ -27,42 +29,42 @@ bool fetchDeviceConfig() {
 
   String payload = responseBody;
 
-  JsonDocument<1024> doc;
+  JsonDocument doc;
   DeserializationError err = deserializeJson(doc, payload);
   if (err) {
     logf("Failed to parse config JSON: %s", LOG_LEVEL_ERROR, SERVICE, err.c_str());
     return false;
   }
 
-  Preferences p;
-  p.begin("netmon", false);
   bool anyWritten = false;
 
-    
+  logf("Fetched device config: %s", LOG_LEVEL_INFO, SERVICE, payload.c_str());
 
-  if (doc.containsKey("SEND_INTERVAL")) {
-    unsigned long v = doc["SEND_INTERVAL"]["config_value"].as<unsigned long>();
-    unsigned long old = p.getUInt("SEND_INTERVAL", 0);
+  if (doc.containsKey("SND_INTRVL")) {
+    unsigned long v = doc["SND_INTRVL"]["config_value"].as<unsigned long>();
+    unsigned long old = prefs.getUInt("SND_INTRVL", 0);
     if (v != old) { 
-        p.putUInt("SEND_INTERVAL", v);
+        prefs.putUInt("SND_INTRVL", v);
         anyWritten = true; 
     }
   }
 
-  if (doc.containsKey("ENABLE_GRAFANA_LOG_UPLOAD")) {
-    bool v = doc["ENABLE_GRAFANA_LOG_UPLOAD"]["config_value"].as<bool>();
-    bool old = p.getBool("ENABLE_GRAFANA_LOG_UPLOAD", !v);
+  if (doc.containsKey("GRF_LOG_UPL")) {
+    bool v = doc["GRF_LOG_UPL"]["config_value"].as<bool>();
+    Serial.printf("Fetched GRF_LOG_UPL: %d\n", v);
+    bool old = prefs.getBool("GRAFANA_LOG", !v);
     if (v != old) { 
-        p.putBool("ENABLE_GRAFANA_LOG_UPLOAD", v);
+        prefs.putBool("GRAFANA_LOG", v);
         anyWritten = true; 
     }
   }
 
-  if (doc.containsKey("STORAGE_CLEAR_BEFORE_BEGIN")) {
-    bool v = doc["STORAGE_CLEAR_BEFORE_BEGIN"]["config_value"].as<bool>();
-    bool old = p.getBool("STORAGE_CLEAR_BEFORE_BEGIN", !v);
+  if (doc.containsKey("BGN_STRG_CLR")) {
+    bool v = doc["BGN_STRG_CLR"]["config_value"].as<bool>();
+    Serial.printf("Fetched BGN_STRG_CLR: %d\n", v);
+    bool old = prefs.getBool("STORAGE_CLEAR", !v);
     if (v != old) { 
-        p.putBool("STORAGE_CLEAR_BEFORE_BEGIN", v);
+        prefs.putBool("STORAGE_CLEAR", v);
         anyWritten = true; 
     }
   }
@@ -70,6 +72,6 @@ bool fetchDeviceConfig() {
   if (anyWritten) {
     logln("Device config updated and persisted.", LOG_LEVEL_INFO, SERVICE);
   }
-  p.end();
+  prefs.end();
   return true;
 }

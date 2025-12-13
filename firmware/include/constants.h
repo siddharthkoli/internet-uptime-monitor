@@ -29,13 +29,13 @@ static const int LED_BLINK_FAILURE = 2;
 static const int DEFAULT_BLINK_DELAY_MS = 250;
 
 // Device storage
-static const int STORAGE_CLEAR_BEFORE_BEGIN = false;
+static const int BGN_STRG_CLR = false;
 
 // Upload to grafana
-static const bool ENABLE_GRAFANA_LOG_UPLOAD = false;
+static const bool GRF_LOG_UPL = false;
 
 // Network
-static const long SEND_INTERVAL = 60000;  // 1 min
+static const long SND_INTRVL = 60000;  // 1 min
 
 // Extern reference to the global Preferences instance defined in `src/main.ino`
 extern Preferences prefs;
@@ -43,15 +43,15 @@ extern Preferences prefs;
 // prefer values stored in Preferences
 // otherwise fall back to compile-time constants above.
 inline unsigned long getSendInterval() {
-	return prefs.getUInt("SEND_INTERVAL", (unsigned long)SEND_INTERVAL);
+	return prefs.getUInt("SND_INTRVL", (unsigned long)SND_INTRVL);
 }
 
 inline bool getEnableGrafanaLogUpload() {
-    return prefs.getBool("ENABLE_GRAFANA_LOG_UPLOAD", ENABLE_GRAFANA_LOG_UPLOAD);
+    return prefs.getBool("GRF_LOG_UPL", GRF_LOG_UPL);
 }
 
 inline bool getStorageClearBeforeBegin() {
-    return prefs.getBool("STORAGE_CLEAR_BEFORE_BEGIN", STORAGE_CLEAR_BEFORE_BEGIN);
+    return prefs.getBool("BGN_STRG_CLR", BGN_STRG_CLR);
 }
 
 #endif

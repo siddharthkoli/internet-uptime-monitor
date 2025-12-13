@@ -135,9 +135,11 @@ void uploadLog(void* parameter) {
             buffer.pop();
             xSemaphoreGive(mtx);
 
+            String responseBody;
+
             // Attempt to send the log entry with retries
             bool success = retryWithBackoff([&]() {
-                return httpPost(constructLogIngestionPayload(logEntry), LOG_INGESTION_URL, LOG_INGESTION_JWT);
+                return httpPost(constructLogIngestionPayload(logEntry), LOG_INGESTION_URL, LOG_INGESTION_JWT, responseBody);
             });
         } else {
             xSemaphoreGive(mtx);

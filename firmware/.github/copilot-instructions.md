@@ -12,7 +12,7 @@ Be concise and make minimal, well-tested changes. The guidance below focuses on 
 - Time: `src/time_utils.cpp` / `include/time_utils.h` — NTP via `configTime()`. `getMinuteOfDay()` and `waitUntilNextFullMinute()` control the 1-minute cadence. Preferences (non-volatile) are used as a fallback.
 
 ## Key files to read/modify
-- `src/main.ino` — entry point, global `Preferences prefs`, device constants (DEVICE_ID, SEND_INTERVAL), and main control flow (align to minute, send, retry old logs).
+- `src/main.ino` — entry point, global `Preferences prefs`, device constants (DEVICE_ID, SND_INTRVL), and main control flow (align to minute, send, retry old logs).
 - `src/networking.cpp` — HTTPClient usage; sets `Content-Type: application/json` and `Authorization` header (JWT). Important: functions check `WiFi.status() != WL_CONNECTED` early.
 - `src/storage.cpp` — SPIFFS lifecycle, newline JSON write (`println`) and read (`readStringUntil('\n')`). Clearing removes `/failed_logs.txt`.
 - `include/secrets.example.h` — environment macros `ENV_WIFI_SSID`, `ENV_WIFI_PASS`, `ENV_EDGE_FUNCTION_URL`, `ENV_JWT`. Copy to `include/secrets.h` (local, not committed) and populate.
